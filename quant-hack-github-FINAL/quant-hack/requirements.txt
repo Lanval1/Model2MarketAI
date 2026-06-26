@@ -1,0 +1,9 @@
+# core (required to run the system on the simulator)
+pydantic>=2.5
+pydantic-settings>=2.1
+numpy>=1.26
+pandas>=2.0
+
+# live week (provisioned image)
+requests>=2.31
+anthropic>=0.39        # Claude regime governor; system falls back without it

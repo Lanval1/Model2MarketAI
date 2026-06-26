@@ -1,0 +1,87 @@
+{
+  "participant": "Lanval Jerome O'Garro Jr",
+  "competition": {
+    "capital_usd": 1000000,
+    "max_leverage": 30,
+    "stop_out_margin_level": 0.30,
+    "stop_out_consequence": "forced liquidation = IMMEDIATE ELIMINATION (red line)",
+    "final_score_formula": "0.70*ReturnRank + 0.15*DrawdownRank + 0.10*SharpeRank + 0.05*RiskDiscipline",
+    "sharpe_definition": "non-annualised, from 15-minute equity returns; Sharpe=0 if std=0; SharpeRank capped at 50 if <8 observations",
+    "best_sharpe_award": "needs >=30 trades, Top 50, no red-line, reach finals",
+    "rounds": [
+      {"name": "Round 1", "cutoff": "22 Jun 22:00 BST"},
+      {"name": "Round 2", "cutoff": "23 Jun 22:00 BST"},
+      {"name": "Round 3", "cutoff": "24 Jun 22:00 BST"},
+      {"name": "Finals", "window": "24 Jun 22:00 - 26 Jun 22:00 BST (Top 100)"}
+    ],
+    "risk_discipline_resets_each_round": true
+  },
+  "instruments": {
+    "fx": ["AUDUSD", "EURCHF", "EURGBP", "EURUSD", "GBPUSD", "USDCAD", "USDCHF", "USDJPY"],
+    "metals": ["XAUUSD", "XAGUSD"],
+    "crypto": ["BARUSD", "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD"],
+    "total": 15
+  },
+  "strategy_book": {
+    "thesis": "Take calibrated, diversified, return-seeking risk, bounded so hard that elimination is impossible and Risk Discipline stays at 100. Survive first; score second.",
+    "core_1": {
+      "name": "Gold/Silver ratio mean-reversion",
+      "type": "market-neutral pairs",
+      "instruments": ["XAUUSD", "XAGUSD"],
+      "logic": "z-score of gold/silver ratio vs rolling window (240); fade extremes >1.0 std (short the rich metal, long the cheap one); no-trade band inside +/-1.0 z"
+    },
+    "core_2": {
+      "name": "Cross-asset FX time-series momentum",
+      "type": "diversified directional",
+      "instruments": ["AUDUSD", "EURCHF", "EURGBP", "EURUSD", "GBPUSD", "USDCAD", "USDCHF", "USDJPY"],
+      "logic": "multi-horizon (20/60/120) volatility-normalised momentum per pair; long up-trends, short down-trends; equal risk per pair"
+    },
+    "satellite": {
+      "name": "Crypto relative-value (BTC vs ETH)",
+      "type": "satellite, tightly capped",
+      "instruments": ["BTCUSD", "ETHUSD"],
+      "logic": "z-score of BTC-minus-ETH cumulative return spread; fade divergence; NEVER an outright leveraged directional crypto bet"
+    },
+    "overlay": {
+      "name": "AI regime governor",
+      "type": "risk-budget modulator (NOT a trade source)",
+      "logic": "classify regime risk_on/neutral/risk_off/stress; scale class risk budgets down in chaos, modestly up in calm; clamp multipliers to [0,1.5]; conservative default on low confidence"
+    }
+  },
+  "risk_posture": {
+    "portfolio_vol_target_annual": 0.35,
+    "hard_max_leverage": 12.0,
+    "operating_leverage_target": 6.0,
+    "daily_drawdown_halt": 0.10,
+    "cooldown_minutes": 45,
+    "min_margin_level": 1.0,
+    "max_single_instrument_frac_of_gross": 0.40,
+    "max_net_directional_frac_of_gross": 0.85,
+    "asset_class_risk_budget": {"fx": 0.45, "gold": 0.20, "silver": 0.20, "crypto": 0.15},
+    "max_position_pct_equity": 0.50,
+    "construction": "inverse-volatility weighting across instruments + portfolio volatility target; crypto hard-capped at 15%"
+  },
+  "risk_discipline_thresholds_official": {
+    "margin_usage": [{"limit": 0.90, "duration_min": 30, "penalty": -20}, {"limit": 0.95, "duration_min": 15, "penalty": -30}, {"limit": 0.98, "duration_min": 10, "penalty": "review"}],
+    "leverage": [{"limit": 28, "duration_min": 30, "penalty": -20}, {"limit": 29, "duration_min": 15, "penalty": -30}, {"limit": 30, "duration_min": 10, "penalty": "review"}],
+    "single_instrument": [{"limit": 0.90, "duration_min": 30, "penalty": -10}],
+    "net_directional": [{"limit": 0.95, "duration_min": 30, "penalty": -10}],
+    "our_margin_of_safety": "we cap instantaneously WELL inside every threshold so the duration clock never even starts; Risk Discipline stays at 100"
+  },
+  "red_lines": [
+    "forced liquidation (margin level <= 30%) -> elimination",
+    "exploiting vulnerabilities / erroneous quotes / latency loopholes -> DQ",
+    "API abuse (>500 req/s safe harbor) -> DQ",
+    "multi-account / collusion -> DQ"
+  ],
+  "golden_rule": "No agent fires an order until the Risk Guardian has approved it. The Risk Guardian is a hard, non-bypassable gate. Even a perfect-looking trade is rejected if it breaches a cap.",
+  "compendium_discipline": [
+    "Protect capital first - you cannot trade if you are broke",
+    "Define the exit before the entry - stop-loss and target on every trade",
+    "Respect leverage - the fastest route to ruin; size down",
+    "Match strategy to the asset's volatility - crypto sizing != FX sizing",
+    "Have an edge, then let probability work across many trades",
+    "Master psychology - cut losers, run winners, never revenge-trade",
+    "The one word: DISCIPLINE"
+  ]
+}

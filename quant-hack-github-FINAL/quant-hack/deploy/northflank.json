@@ -1,0 +1,60 @@
+{
+  "apiVersion": "v1",
+  "name": "m2m-trading-bot",
+  "description": "Model to Market — autonomous, risk-walled trading bot (FX/Gold/Silver/Crypto).",
+  "spec": {
+    "type": "deployment",
+    "billing": { "deploymentPlan": "nf-compute-20" },
+    "deployment": {
+      "instances": 1,
+      "internal": {
+        "id": "m2m-trading-bot",
+        "branch": "main",
+        "buildSHA": "HEAD"
+      },
+      "docker": { "configType": "default", "dockerFilePath": "/Dockerfile" }
+    },
+    "ports": [
+      {
+        "name": "health",
+        "internalPort": 8080,
+        "public": false,
+        "protocol": "HTTP",
+        "healthChecks": [
+          {
+            "protocol": "HTTP",
+            "path": "/healthz",
+            "type": "liveness",
+            "initialDelaySeconds": 40,
+            "periodSeconds": 30,
+            "failureThreshold": 3
+          }
+        ]
+      }
+    ],
+    "runtimeEnvironment": {
+      "MODE": "live",
+      "LOOP_SECONDS": "5",
+      "HEALTH_PORT": "8080",
+      "STATE_DIR": "/data",
+      "REGIME_LOOP_MINUTES": "30"
+    },
+    "runtimeSecrets": {
+      "SYPHONIX_API_KEY": "{{ secrets.SYPHONIX_API_KEY }}",
+      "SYPHONIX_BASE_URL": "{{ secrets.SYPHONIX_BASE_URL }}",
+      "ANTHROPIC_API_KEY": "{{ secrets.ANTHROPIC_API_KEY }}",
+      "DOUBLEWORD_API_KEY": "{{ secrets.DOUBLEWORD_API_KEY }}",
+      "ALERT_WEBHOOK_URL": "{{ secrets.ALERT_WEBHOOK_URL }}"
+    },
+    "volumes": [
+      {
+        "name": "state",
+        "mountPath": "/data",
+        "storageSize": 1024,
+        "storageClassName": "ssd",
+        "comment": "Persists risk checkpoint + decision log across restarts — makes crash recovery real."
+      }
+    ],
+    "restartPolicy": "always"
+  }
+}
